@@ -370,7 +370,7 @@ class AwsDynamodbConnector(BaseConnector):
 
     def _paginator(self, action_result, method, kwargs):
         try:
-            boto_func = getattr(self._client, "get_paginator")(method)
+            boto_func = self._client.get_paginator(method)
         except AttributeError:
             return RetVal(
                 action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
