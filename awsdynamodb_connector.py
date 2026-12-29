@@ -99,19 +99,27 @@ class AwsDynamodbConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)
+                    ), None
                 parameter = int(parameter)
 
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)
+                ), None
 
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Please provide a valid non-negative integer value in the {key} parameter"
+                    phantom.APP_ERROR,
+                    f"Please provide a valid non-negative integer value in the {key} parameter",
                 ), None
 
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, f"Please provide a positive integer value in the {key} parameter"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Please provide a positive integer value in the {key} parameter",
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -157,7 +165,9 @@ class AwsDynamodbConnector(BaseConnector):
         str_to_list = [x.strip() for x in comma_str.split(",") if x.strip()]
         return str_to_list
 
-    def _parse_json_for_indexes(self, action_result, key_data, original_resp, index_type, table_partition_key=""):
+    def _parse_json_for_indexes(
+        self, action_result, key_data, original_resp, index_type, table_partition_key=""
+    ):
         """
         Parse values for global and local secondary in
 
@@ -174,7 +184,10 @@ class AwsDynamodbConnector(BaseConnector):
 
         for data in key_data:
             if not isinstance(data, dict):
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid input passed for creating {index_type} secondary index")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid input passed for creating {index_type} secondary index",
+                )
 
                 # basic structure for index objects
             index_key_object = {
@@ -223,31 +236,54 @@ class AwsDynamodbConnector(BaseConnector):
 
                 # condition for global secondary index
                 elif index_type == "Global" and partition_key_name and partition_key_datatype:
-                    attribute_definitions.append({"AttributeName": partition_key_name, "AttributeType": partition_key_datatype})
-                    index_key_object["KeySchema"].append({"AttributeName": partition_key_name, "KeyType": "HASH"})
+                    attribute_definitions.append(
+                        {
+                            "AttributeName": partition_key_name,
+                            "AttributeType": partition_key_datatype,
+                        }
+                    )
+                    index_key_object["KeySchema"].append(
+                        {"AttributeName": partition_key_name, "KeyType": "HASH"}
+                    )
                     if sort_key_name and sort_key_datatype:
-                        attribute_definitions.append({"AttributeName": sort_key_name, "AttributeType": sort_key_datatype})
-                        index_key_object["KeySchema"].append({"AttributeName": sort_key_name, "KeyType": "RANGE"})
+                        attribute_definitions.append(
+                            {"AttributeName": sort_key_name, "AttributeType": sort_key_datatype}
+                        )
+                        index_key_object["KeySchema"].append(
+                            {"AttributeName": sort_key_name, "KeyType": "RANGE"}
+                        )
 
                     index_key_object["Projection"] = {"ProjectionType": key_projection}
                     index_key_name = (
-                        f"{partition_key_name}-{sort_key_name}-index" if sort_key_name and partition_key_name else f"{partition_key_name}-index"
+                        f"{partition_key_name}-{sort_key_name}-index"
+                        if sort_key_name and partition_key_name
+                        else f"{partition_key_name}-index"
                     )
                     index_key_object["IndexName"] = index_key_name
                     if original_resp["BillingMode"] == "PROVISIONED":
-                        index_key_object["ProvisionedThroughput"] = original_resp["ProvisionedThroughput"]
+                        index_key_object["ProvisionedThroughput"] = original_resp[
+                            "ProvisionedThroughput"
+                        ]
 
                     original_resp["GlobalSecondaryIndexes"].append(index_key_object)
                 else:
-                    return action_result.set_status(phantom.APP_ERROR, f"Invalid input passed for creating {index_type} Secondary Index")
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        f"Invalid input passed for creating {index_type} Secondary Index",
+                    )
 
                 if key_projection == "INCLUDE":
                     attributes = data.get("non_key_attributes")
                     if attributes and len(attributes) > 0:
-                        if isinstance(attributes, list) and all(isinstance(x, str) for x in attributes):
+                        if isinstance(attributes, list) and all(
+                            isinstance(x, str) for x in attributes
+                        ):
                             index_key_object["Projection"]["NonKeyAttributes"] = attributes
                         else:
-                            return action_result.set_status(phantom.APP_ERROR, "Invalid input, Please enter non key attributes in proper format")
+                            return action_result.set_status(
+                                phantom.APP_ERROR,
+                                "Invalid input, Please enter non key attributes in proper format",
+                            )
                     else:
                         error_in_index = ""
                         if index_type == "Local":
@@ -260,7 +296,9 @@ class AwsDynamodbConnector(BaseConnector):
                         )
 
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Invalid input passed for creating secondary index")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Invalid input passed for creating secondary index"
+                )
 
         original_resp["AttributeDefinitions"].extend(attribute_definitions)
         return phantom.APP_SUCCESS
@@ -282,7 +320,9 @@ class AwsDynamodbConnector(BaseConnector):
                 self.save_progress("Using temporary assume role credentials for action")
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to get temporary credentials: {error_message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to get temporary credentials: {error_message}"
+                )
         try:
             if self._access_key and self._secret_key:
                 self.debug_print("Creating boto3 client with API keys")
@@ -301,7 +341,9 @@ class AwsDynamodbConnector(BaseConnector):
 
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Could not create boto3 client: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Could not create boto3 client: {error_message}"
+            )
 
         return phantom.APP_SUCCESS
 
@@ -309,13 +351,20 @@ class AwsDynamodbConnector(BaseConnector):
         try:
             boto_func = getattr(self._client, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+            )
 
         try:
             resp_json = boto_func(**kwargs)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to Dynamodb failed", str(error_message)), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "boto3 call to Dynamodb failed", str(error_message)
+                ),
+                None,
+            )
 
         return phantom.APP_SUCCESS, resp_json
 
@@ -323,12 +372,19 @@ class AwsDynamodbConnector(BaseConnector):
         try:
             boto_func = getattr(self._client, "get_paginator")(method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+            )
         try:
             resp_object = boto_func.paginate(**kwargs)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to Dynamodb failed", str(error_message)), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "boto3 call to Dynamodb failed", str(error_message)
+                ),
+                None,
+            )
 
         return phantom.APP_SUCCESS, resp_object
 
@@ -337,7 +393,9 @@ class AwsDynamodbConnector(BaseConnector):
         Create a table in the DynamoDB database
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
@@ -370,7 +428,10 @@ class AwsDynamodbConnector(BaseConnector):
         payload = {
             "TableName": table_name,
             "AttributeDefinitions": [
-                {"AttributeName": partition_key_name, "AttributeType": AWS_DYNAMODB_DATATYPES.get(partition_key_datatype.lower())}
+                {
+                    "AttributeName": partition_key_name,
+                    "AttributeType": AWS_DYNAMODB_DATATYPES.get(partition_key_datatype.lower()),
+                }
             ],
             "KeySchema": [{"AttributeName": partition_key_name, "KeyType": "HASH"}],
         }
@@ -378,22 +439,31 @@ class AwsDynamodbConnector(BaseConnector):
         if sort_key_name:
             if sort_key_datatype:
                 payload["AttributeDefinitions"].append(
-                    {"AttributeName": sort_key_name, "AttributeType": AWS_DYNAMODB_DATATYPES.get(sort_key_datatype.lower())}
+                    {
+                        "AttributeName": sort_key_name,
+                        "AttributeType": AWS_DYNAMODB_DATATYPES.get(sort_key_datatype.lower()),
+                    }
                 )
                 payload["KeySchema"].append({"AttributeName": sort_key_name, "KeyType": "RANGE"})
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Please enter a datatype for sort key")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Please enter a datatype for sort key"
+                )
 
         if billing_mode == "PROVISIONED":
             # read capacity
             ret_val, read_units = self._validate_integer(
-                action_result, param.get("read_capacity_units", AWS_DYNAMODB_READ_CAPACITY_UNITS), "read capacity units"
+                action_result,
+                param.get("read_capacity_units", AWS_DYNAMODB_READ_CAPACITY_UNITS),
+                "read capacity units",
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
             ret_val, write_units = self._validate_integer(
-                action_result, param.get("write_capacity_units", AWS_DYNAMODB_WRITE_CAPACITY_UNITS), "write capacity units"
+                action_result,
+                param.get("write_capacity_units", AWS_DYNAMODB_WRITE_CAPACITY_UNITS),
+                "write capacity units",
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -403,7 +473,9 @@ class AwsDynamodbConnector(BaseConnector):
                 "WriteCapacityUnits": write_units,
             }
         elif billing_mode != "PAY_PER_REQUEST" and billing_mode != "":
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for Billing Mode parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide a valid value for Billing Mode parameter"
+            )
 
         payload["BillingMode"] = billing_mode
 
@@ -412,7 +484,8 @@ class AwsDynamodbConnector(BaseConnector):
         if local_sec_index:
             if not (sort_key_name and sort_key_datatype):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Sort key name and Sort key datatype are required to create Local Secondary Indexes"
+                    phantom.APP_ERROR,
+                    "Sort key name and Sort key datatype are required to create Local Secondary Indexes",
                 )
 
             payload["LocalSecondaryIndexes"] = list()
@@ -420,21 +493,32 @@ class AwsDynamodbConnector(BaseConnector):
                 local_sec_index = json.loads(local_sec_index)
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid JSON data for Local Secondary Index : {error_message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid JSON data for Local Secondary Index : {error_message}",
+                )
 
             if isinstance(local_sec_index, dict):
                 local_sec_index = [local_sec_index]
             elif not isinstance(local_sec_index, list):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid data format for LSI, please enter data in valid format as mentioned in documentation"
+                    phantom.APP_ERROR,
+                    "Invalid data format for LSI, please enter data in valid format as mentioned in documentation",
                 )
 
             if len(local_sec_index) > 5:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Index limit exceeded, can create only 5 local secondary at max. Please enter 5 or less keys data"
+                    phantom.APP_ERROR,
+                    "Index limit exceeded, can create only 5 local secondary at max. Please enter 5 or less keys data",
                 )
 
-            ret_val = self._parse_json_for_indexes(action_result, local_sec_index, payload, "Local", table_partition_key=partition_key_name)
+            ret_val = self._parse_json_for_indexes(
+                action_result,
+                local_sec_index,
+                payload,
+                "Local",
+                table_partition_key=partition_key_name,
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
@@ -446,21 +530,28 @@ class AwsDynamodbConnector(BaseConnector):
                 global_sec_index = json.loads(global_sec_index)
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid Json data for Global Secondary Index : {error_message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid Json data for Global Secondary Index : {error_message}",
+                )
 
             if len(global_sec_index) > 20:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Index limit exceeded, can create only 20 local secondary at max. Please enter 20 or less keys data"
+                    phantom.APP_ERROR,
+                    "Index limit exceeded, can create only 20 local secondary at max. Please enter 20 or less keys data",
                 )
 
             if isinstance(global_sec_index, dict):
                 global_sec_index = [global_sec_index]
             elif not isinstance(global_sec_index, list):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid data format for GSI, please enter data in valid format as mentioned in documentation"
+                    phantom.APP_ERROR,
+                    "Invalid data format for GSI, please enter data in valid format as mentioned in documentation",
                 )
 
-            ret_val = self._parse_json_for_indexes(action_result, global_sec_index, payload, "Global")
+            ret_val = self._parse_json_for_indexes(
+                action_result, global_sec_index, payload, "Global"
+            )
             if phantom.is_fail(ret_val):
                 return ret_val
 
@@ -472,19 +563,26 @@ class AwsDynamodbConnector(BaseConnector):
         elif sse == "False":
             payload["SSESpecification"] = {"Enabled": False}
         else:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for SSE parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide a valid value for SSE parameter"
+            )
 
         if enable_stream:
             payload["StreamSpecification"] = dict()
 
             if stream_view_type:
                 if stream_view_type not in STREAM_VIEW_TYPES:
-                    return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for Stream View Type parameter")
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Please provide a valid value for Stream View Type parameter",
+                    )
 
                 payload["StreamSpecification"]["StreamEnabled"] = enable_stream
                 payload["StreamSpecification"]["StreamViewType"] = stream_view_type
             else:
-                return action_result.set_status(phantom.APP_ERROR, "Please select a stream view type")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Please select a stream view type"
+                )
 
         if tags:
             try:
@@ -494,7 +592,8 @@ class AwsDynamodbConnector(BaseConnector):
                     tags = [tags]
                 elif not isinstance(tags, list):
                     return action_result.set_status(
-                        phantom.APP_ERROR, "Invalid data format for tags, please enter data in valid format as mentioned in documentation"
+                        phantom.APP_ERROR,
+                        "Invalid data format for tags, please enter data in valid format as mentioned in documentation",
                     )
 
                 if not (isinstance(tags, list) and all(isinstance(x, dict) for x in tags)):
@@ -503,7 +602,10 @@ class AwsDynamodbConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_ERROR, "Invalid Json data for tags")
 
             if len(tags) > 50:
-                return action_result.set_status(phantom.APP_ERROR, "Limit crossed for maximum number of tags, at max 50 tags can be created")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Limit crossed for maximum number of tags, at max 50 tags can be created",
+                )
 
             tags_list = list()
 
@@ -512,7 +614,10 @@ class AwsDynamodbConnector(BaseConnector):
                     tags_data = {"Key": data.get("Key", ""), "Value": data.get("Value", "")}
                     tags_list.append(tags_data)
                 else:
-                    return action_result.set_status(phantom.APP_ERROR, "Could not parse data for tags, please enter data in valid format")
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Could not parse data for tags, please enter data in valid format",
+                    )
             payload["Tags"] = tags_list
 
         self.debug_print(AWS_BOTO_CALL)
@@ -530,7 +635,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         delete a table from dynamodb
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -561,13 +668,17 @@ class AwsDynamodbConnector(BaseConnector):
         List all the available tables in the DynamoDB database
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
         payload = {"PaginationConfig": {}}
-        ret_val, max_items = self._validate_integer(action_result, param.get("max_items"), "max items")
+        ret_val, max_items = self._validate_integer(
+            action_result, param.get("max_items"), "max items"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -595,7 +706,9 @@ class AwsDynamodbConnector(BaseConnector):
                 table_list.extend(data["TableNames"])
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"boto3 call to Dynamodb failed : {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"boto3 call to Dynamodb failed : {error_message}"
+            )
 
         if not table_list:
             return action_result.set_status(phantom.APP_SUCCESS, "No tables available to list")
@@ -609,7 +722,9 @@ class AwsDynamodbConnector(BaseConnector):
         Describe a table details
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -634,7 +749,9 @@ class AwsDynamodbConnector(BaseConnector):
         put an item in a table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -647,7 +764,10 @@ class AwsDynamodbConnector(BaseConnector):
         try:
             item_json = json.loads(param["item_json"])
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid format for expression Item Json, please enter data in correct format")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Invalid format for expression Item Json, please enter data in correct format",
+            )
 
         payload = {"TableName": table_name, "Item": item_json}
 
@@ -660,7 +780,8 @@ class AwsDynamodbConnector(BaseConnector):
                     raise Exception
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute names, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute names, please enter data in correct format",
                 )
 
             try:
@@ -671,7 +792,8 @@ class AwsDynamodbConnector(BaseConnector):
                     raise Exception
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute values, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
         if condition_expression:
@@ -691,7 +813,9 @@ class AwsDynamodbConnector(BaseConnector):
         get an item from table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -704,13 +828,21 @@ class AwsDynamodbConnector(BaseConnector):
         payload = {
             "TableName": param["table_name"],
             "Key": {
-                partition_key_name: {AWS_DYNAMODB_DATATYPES.get(param.get("partition_key_datatype").lower()): param.get("partition_key_value")}
+                partition_key_name: {
+                    AWS_DYNAMODB_DATATYPES.get(
+                        param.get("partition_key_datatype").lower()
+                    ): param.get("partition_key_value")
+                }
             },
         }
 
         self.debug_print("Checking for optional parameters")
         if sort_key_name:
-            payload["Key"][sort_key_name] = {AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get("sort_key_value")}
+            payload["Key"][sort_key_name] = {
+                AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get(
+                    "sort_key_value"
+                )
+            }
 
         if projection_expression:
             payload["ProjectionExpression"] = projection_expression.strip(",")
@@ -739,7 +871,9 @@ class AwsDynamodbConnector(BaseConnector):
         delete an item from table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -752,12 +886,22 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {
             "TableName": param["table_name"],
-            "Key": {partition_key: {AWS_DYNAMODB_DATATYPES.get(param.get("partition_key_datatype").lower()): param.get("partition_key_value")}},
+            "Key": {
+                partition_key: {
+                    AWS_DYNAMODB_DATATYPES.get(
+                        param.get("partition_key_datatype").lower()
+                    ): param.get("partition_key_value")
+                }
+            },
         }
 
         self.debug_print("Checking for optional parameters")
         if sort_key:
-            payload["Key"][sort_key] = {AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get("sort_key_value")}
+            payload["Key"][sort_key] = {
+                AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get(
+                    "sort_key_value"
+                )
+            }
         if condition_expression:
             payload["ConditionExpression"] = condition_expression
         if attribute_names and attribute_values:
@@ -769,7 +913,8 @@ class AwsDynamodbConnector(BaseConnector):
                     raise Exception
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute names, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute names, please enter data in correct format",
                 )
 
             try:
@@ -780,7 +925,8 @@ class AwsDynamodbConnector(BaseConnector):
                     raise Exception
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute values, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
         self.debug_print(AWS_BOTO_CALL)
@@ -796,7 +942,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         Update an item in the table
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
         self.save_progress("Querying AWS to validate credentials")
 
         if not self._create_client(action_result, param):
@@ -812,7 +960,13 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {
             "TableName": table_name,
-            "Key": {partition_key: {AWS_DYNAMODB_DATATYPES.get(param["partition_key_datatype"].lower()): param["partition_key_value"]}},
+            "Key": {
+                partition_key: {
+                    AWS_DYNAMODB_DATATYPES.get(param["partition_key_datatype"].lower()): param[
+                        "partition_key_value"
+                    ]
+                }
+            },
         }
 
         self.debug_print("Checking for optional parameters")
@@ -820,14 +974,20 @@ class AwsDynamodbConnector(BaseConnector):
             sort_key_datatype = param.get("sort_key_datatype")
             sort_key_value = param.get("sort_key_value")
             if not sort_key_datatype:
-                return action_result.set_status(phantom.APP_ERROR, "Missing sort key datatype, please enter a value for it")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Missing sort key datatype, please enter a value for it"
+                )
 
             sort_key_datatype = sort_key_datatype.lower()
 
             if not sort_key_value:
-                return action_result.set_status(phantom.APP_ERROR, "Missing sort key value, please enter a value for it")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Missing sort key value, please enter a value for it"
+                )
 
-            payload["Key"][sort_key] = {AWS_DYNAMODB_DATATYPES.get(sort_key_datatype): sort_key_value}
+            payload["Key"][sort_key] = {
+                AWS_DYNAMODB_DATATYPES.get(sort_key_datatype): sort_key_value
+            }
 
         if update_expression:
             payload["UpdateExpression"] = update_expression
@@ -841,7 +1001,8 @@ class AwsDynamodbConnector(BaseConnector):
                 payload["ExpressionAttributeNames"] = attribute_names
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute names, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute names, please enter data in correct format",
                 )
 
             try:
@@ -852,7 +1013,8 @@ class AwsDynamodbConnector(BaseConnector):
                 payload["ExpressionAttributeValues"] = attribute_values
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute values, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
         self.debug_print(AWS_BOTO_CALL)
@@ -869,7 +1031,9 @@ class AwsDynamodbConnector(BaseConnector):
         query data from table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -886,11 +1050,17 @@ class AwsDynamodbConnector(BaseConnector):
         attribute_values = param.get("expression_attribute_values")
         index_name = param.get("index_name")
 
-        ret_val, max_items = self._validate_integer(action_result, param.get("max_items"), "max items")
+        ret_val, max_items = self._validate_integer(
+            action_result, param.get("max_items"), "max items"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        payload = {"TableName": table_name, "KeyConditionExpression": key_condition_expression, "PaginationConfig": {}}
+        payload = {
+            "TableName": table_name,
+            "KeyConditionExpression": key_condition_expression,
+            "PaginationConfig": {},
+        }
 
         if index_name:
             payload["IndexName"] = index_name
@@ -905,7 +1075,8 @@ class AwsDynamodbConnector(BaseConnector):
 
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute names, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute names, please enter data in correct format",
                 )
 
             try:
@@ -916,14 +1087,17 @@ class AwsDynamodbConnector(BaseConnector):
                 payload["ExpressionAttributeValues"] = attribute_values
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid format for expression attribute values, please enter data in correct format"
+                    phantom.APP_ERROR,
+                    "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
         # adding data for optional data
         self.debug_print("checking optional parameters")
         if select:
             if select not in SELECT_VALUES:
-                return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for SELECT parameter")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Please provide a valid value for SELECT parameter"
+                )
             payload["Select"] = select
         if max_items:
             payload["PaginationConfig"]["MaxItems"] = max_items
@@ -938,7 +1112,10 @@ class AwsDynamodbConnector(BaseConnector):
             payload["ConsistentRead"] = consistent_read
         if return_consumed_capacity:
             if return_consumed_capacity not in CONSUMED_CAPACITY_TYPES:
-                return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for Return Consumed Capacity parameter")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Please provide a valid value for Return Consumed Capacity parameter",
+                )
             payload["ReturnConsumedCapacity"] = return_consumed_capacity
 
         self.debug_print(AWS_BOTO_CALL)
@@ -969,7 +1146,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         Create backup of a table
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -994,7 +1173,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         delete backup of a table
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1019,7 +1200,9 @@ class AwsDynamodbConnector(BaseConnector):
         describe details of a table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1071,7 +1254,10 @@ class AwsDynamodbConnector(BaseConnector):
             datetime.strptime(dt_str, "%Y/%m/%d")
         except Exception:
             return (
-                action_result.set_status(phantom.APP_ERROR, "Invalid date format please enter date in (YYYY/MM/DD) format"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Invalid date format please enter date in (YYYY/MM/DD) format",
+                ),
                 None,
             )
         try:
@@ -1097,14 +1283,18 @@ class AwsDynamodbConnector(BaseConnector):
         """
         list all the available backups
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
         backup_type = param.get("backup_type")
         exclusive_start_backup_arn = param.get("exclusive_start_backup_arn")
-        ret_val, max_items = self._validate_integer(action_result, param.get("max_items"), "max items")
+        ret_val, max_items = self._validate_integer(
+            action_result, param.get("max_items"), "max items"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1125,7 +1315,9 @@ class AwsDynamodbConnector(BaseConnector):
         if table_name:
             payload["TableName"] = table_name
         if time_range_lower_bound:
-            retval, time_range_lower_bound = self._parse_and_validate_date(time_range_lower_bound, action_result, "start date")
+            retval, time_range_lower_bound = self._parse_and_validate_date(
+                time_range_lower_bound, action_result, "start date"
+            )
 
             if phantom.is_fail(retval):
                 return action_result.get_status()
@@ -1134,7 +1326,9 @@ class AwsDynamodbConnector(BaseConnector):
 
             payload["TimeRangeLowerBound"] = time_range_lower_bound
         if time_range_upper_bound:
-            retval, time_range_upper_bound = self._parse_and_validate_date(time_range_upper_bound, action_result, "end date")
+            retval, time_range_upper_bound = self._parse_and_validate_date(
+                time_range_upper_bound, action_result, "end date"
+            )
             if phantom.is_fail(retval):
                 return action_result.get_status()
 
@@ -1143,8 +1337,13 @@ class AwsDynamodbConnector(BaseConnector):
             payload["TimeRangeUpperBound"] = time_range_upper_bound
 
         if time_range_lower_bound and time_range_upper_bound:
-            if self._check_starttime_greater_than_endtime(time_range_lower_bound, time_range_upper_bound):
-                return action_result.set_status(phantom.APP_ERROR, "The upper bound value must be greater than lower bound value")
+            if self._check_starttime_greater_than_endtime(
+                time_range_lower_bound, time_range_upper_bound
+            ):
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "The upper bound value must be greater than lower bound value",
+                )
 
         self.debug_print(AWS_BOTO_CALL)
         ret_val, resp = self._paginator(action_result, "list_backups", payload)
@@ -1157,7 +1356,9 @@ class AwsDynamodbConnector(BaseConnector):
                 action_result.add_data(response)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"boto3 call to Dynamodb failed : {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"boto3 call to Dynamodb failed : {error_message}"
+            )
 
         return action_result.set_status(phantom.APP_SUCCESS, "Fetched list of backups successfully")
 
@@ -1165,7 +1366,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         restore a table from backup
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1173,8 +1376,12 @@ class AwsDynamodbConnector(BaseConnector):
         table_name = param["table_name"]
         backup_arn = param["backup_arn"]
         billing_mode_override = param.get("billing_mode_override", "")
-        read_capacity_override = param.get("read_capacity_override", AWS_DYNAMODB_READ_CAPACITY_UNITS)
-        write_capacity_override = param.get("write_capacity_override", AWS_DYNAMODB_WRITE_CAPACITY_UNITS)
+        read_capacity_override = param.get(
+            "read_capacity_override", AWS_DYNAMODB_READ_CAPACITY_UNITS
+        )
+        write_capacity_override = param.get(
+            "write_capacity_override", AWS_DYNAMODB_WRITE_CAPACITY_UNITS
+        )
         restore_secondary_indexes = param["restore_secondary_indexes"]
         sse = param.get("sse_enable_override", "")
         kms_master_key_id = param.get("kms_master_key_id")
@@ -1191,7 +1398,10 @@ class AwsDynamodbConnector(BaseConnector):
                     "WriteCapacityUnits": write_capacity_override,
                 }
             elif billing_mode_override != "PAY_PER_REQUEST" and billing_mode_override != "":
-                return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for Billing Mode Override parameter")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Please provide a valid value for Billing Mode Override parameter",
+                )
 
             payload["BillingModeOverride"] = billing_mode_override
 
@@ -1202,14 +1412,27 @@ class AwsDynamodbConnector(BaseConnector):
             back_details_payload = {"BackupArn": backup_arn}
             # making boto call to find indexes
             self.debug_print(AWS_BOTO_CALL)
-            ret_val, resp = self._make_boto_call(action_result, "describe_backup", kwargs=back_details_payload)
-            local_sec_index_data = resp.get("BackupDescription", []).get("SourceTableFeatureDetails", []).get("LocalSecondaryIndexes", [])
-            global_sec_index_data = resp.get("BackupDescription", []).get("SourceTableFeatureDetails", []).get("GlobalSecondaryIndexes", [])
+            ret_val, resp = self._make_boto_call(
+                action_result, "describe_backup", kwargs=back_details_payload
+            )
+            local_sec_index_data = (
+                resp.get("BackupDescription", [])
+                .get("SourceTableFeatureDetails", [])
+                .get("LocalSecondaryIndexes", [])
+            )
+            global_sec_index_data = (
+                resp.get("BackupDescription", [])
+                .get("SourceTableFeatureDetails", [])
+                .get("GlobalSecondaryIndexes", [])
+            )
 
             payload["LocalSecondaryIndexOverride"] = local_sec_index_data
             payload["GlobalSecondaryIndexOverride"] = global_sec_index_data
         else:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for restore secondary index parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Please provide a valid value for restore secondary index parameter",
+            )
 
         if sse == "True":
             payload["SSESpecificationOverride"] = {"Enabled": True, "SSEType": "KMS"}
@@ -1218,10 +1441,14 @@ class AwsDynamodbConnector(BaseConnector):
         elif sse == "False":
             payload["SSESpecificationOverride"] = {"Enabled": False}
         elif sse != "":
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for SSE Enable Override parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide a valid value for SSE Enable Override parameter"
+            )
 
         self.debug_print(AWS_BOTO_CALL)
-        ret_val, resp = self._make_boto_call(action_result, "restore_table_from_backup", kwargs=payload)
+        ret_val, resp = self._make_boto_call(
+            action_result, "restore_table_from_backup", kwargs=payload
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1229,13 +1456,17 @@ class AwsDynamodbConnector(BaseConnector):
         resp = self._convert_date_time_to_str(resp)
 
         action_result.add_data(resp)
-        return action_result.set_status(phantom.APP_SUCCESS, "Restored table from backup successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Restored table from backup successfully"
+        )
 
     def _create_global_table(self, param):
         """
         create a global table
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1243,7 +1474,10 @@ class AwsDynamodbConnector(BaseConnector):
         global_table_name = param["global_table_name"]
         replication_group = self._handle_comma_separated_string(param["replication_group"])
 
-        payload = {"GlobalTableName": global_table_name, "ReplicationGroup": [{"RegionName": region} for region in replication_group]}
+        payload = {
+            "GlobalTableName": global_table_name,
+            "ReplicationGroup": [{"RegionName": region} for region in replication_group],
+        }
 
         self.debug_print(AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "create_global_table", kwargs=payload)
@@ -1260,7 +1494,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
         list global tables in region
         """
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1292,14 +1528,18 @@ class AwsDynamodbConnector(BaseConnector):
         resp = self._convert_date_time_to_str(resp)
 
         action_result.add_data(resp)
-        return action_result.set_status(phantom.APP_SUCCESS, "Fetched global table list successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Fetched global table list successfully"
+        )
 
     def _describe_global_table(self, param):
         """
         describe details of a global table
         """
 
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -1317,7 +1557,9 @@ class AwsDynamodbConnector(BaseConnector):
         resp = self._convert_date_time_to_str(resp)
 
         action_result.add_data(resp)
-        return action_result.set_status(phantom.APP_SUCCESS, "Global table details fetched successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Global table details fetched successfully"
+        )
 
     def _handle_test_connectivity(self, param):
         """
@@ -1325,7 +1567,9 @@ class AwsDynamodbConnector(BaseConnector):
         """
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
         self.save_progress("Querying AWS to validate credentials")
 
         if not self._create_client(action_result, param):
@@ -1343,7 +1587,9 @@ class AwsDynamodbConnector(BaseConnector):
             resp._method()
         except Exception:
             self.save_progress("Test Connectivity Failed")
-            return action_result.set_status(phantom.APP_ERROR, "Please check the asset configuration")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please check the asset configuration"
+            )
 
         self.save_progress("Test Connectivity Passed")
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1407,7 +1653,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
     args = argparser.parse_args()
     session_id = None
 

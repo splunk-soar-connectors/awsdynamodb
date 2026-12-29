@@ -13,8 +13,12 @@
 # either express or implied. See the License for the specific language governing permissions
 # and limitations under the License.
 
-AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE = "Please provide a valid integer value in the {key} parameter"
-ERROR_MESSAGE_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
+AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE = (
+    "Please provide a valid integer value in the {key} parameter"
+)
+ERROR_MESSAGE_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
+)
 AWS_DYNAMODB_JSON_REGION = "region"
 AWS_DYNAMODB_JSON_ACCESS_KEY = "access_key"
 AWS_DYNAMODB_JSON_SECRET_KEY = "secret_key"  # pragma: allowlist secret`
@@ -57,6 +61,8 @@ STREAM_VIEW_TYPES = ["NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES", "KEYS_ONLY"
 AWS_DYNAMODB_READ_CAPACITY_UNITS = 5
 AWS_DYNAMODB_WRITE_CAPACITY_UNITS = 5
 EC2_ROLE_CREDENTIALS_FAILURE_MESSAGE = "Failed to get EC2 role credentials"
-AWS_DYNAMODB_BAD_ASSET_CONFIG_MESSAGE = "Please provide access keys or select assume role check box in asset configuration"
+AWS_DYNAMODB_BAD_ASSET_CONFIG_MESSAGE = (
+    "Please provide access keys or select assume role check box in asset configuration"
+)
 AWS_DATE_TIME_CONVERSION = "Converting datetime object to string"
 AWS_BOTO_CALL = "Making boto call to DynamoDB"
