@@ -27,7 +27,7 @@ from dateutil.parser import parse
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from awsdynamodb_consts import *
+import awsdynamodb_consts as consts
 
 
 class RetVal(tuple):
@@ -57,7 +57,7 @@ class AwsDynamodbConnector(BaseConnector):
         # get the asset config
         config = self.get_config()
 
-        self._region = AWS_DYNAMODB_REGIONS.get(config[AWS_DYNAMODB_JSON_REGION])
+        self._region = consts.AWS_DYNAMODB_REGIONS.get(config[consts.AWS_DYNAMODB_JSON_REGION])
 
         self._proxy = {}
         env_vars = config.get("_reserved_environment_variables", {})
@@ -69,18 +69,20 @@ class AwsDynamodbConnector(BaseConnector):
         if config.get("use_role"):
             credentials = self._handle_get_ec2_role()
             if not credentials:
-                return self.set_status(phantom.APP_ERROR, EC2_ROLE_CREDENTIALS_FAILURE_MESSAGE)
+                return self.set_status(
+                    phantom.APP_ERROR, consts.EC2_ROLE_CREDENTIALS_FAILURE_MESSAGE
+                )
             self._access_key = credentials.access_key
             self._secret_key = credentials.secret_key
             self._session_token = credentials.token
 
             return phantom.APP_SUCCESS
 
-        self._access_key = config.get(AWS_DYNAMODB_JSON_ACCESS_KEY)
-        self._secret_key = config.get(AWS_DYNAMODB_JSON_SECRET_KEY)
+        self._access_key = config.get(consts.AWS_DYNAMODB_JSON_ACCESS_KEY)
+        self._secret_key = config.get(consts.AWS_DYNAMODB_JSON_SECRET_KEY)
 
         if not (self._access_key and self._secret_key):
-            return self.set_status(phantom.APP_ERROR, AWS_DYNAMODB_BAD_ASSET_CONFIG_MESSAGE)
+            return self.set_status(phantom.APP_ERROR, consts.AWS_DYNAMODB_BAD_ASSET_CONFIG_MESSAGE)
 
         return phantom.APP_SUCCESS
 
@@ -100,13 +102,14 @@ class AwsDynamodbConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)
+                        phantom.APP_ERROR,
+                        consts.AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key),
                     ), None
                 parameter = int(parameter)
 
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)
+                    phantom.APP_ERROR, consts.AWS_DYNAMODB_VALIDATE_INTEGER_MESSAGE.format(key=key)
                 ), None
 
             if parameter < 0:
@@ -131,7 +134,7 @@ class AwsDynamodbConnector(BaseConnector):
         """
 
         error_code = None
-        error_message = ERROR_MESSAGE_UNAVAILABLE
+        error_message = consts.ERROR_MESSAGE_UNAVAILABLE
         self.error_print("Error occurred : ", e)
         try:
             if hasattr(e, "args"):
@@ -204,10 +207,12 @@ class AwsDynamodbConnector(BaseConnector):
             partition_key_datatype = data.get("partition_key_datatype")
 
             if sort_key_datatype:
-                sort_key_datatype = AWS_DYNAMODB_DATATYPES.get(sort_key_datatype.lower())
+                sort_key_datatype = consts.AWS_DYNAMODB_DATATYPES.get(sort_key_datatype.lower())
 
             if partition_key_datatype:
-                partition_key_datatype = AWS_DYNAMODB_DATATYPES.get(partition_key_datatype.lower())
+                partition_key_datatype = consts.AWS_DYNAMODB_DATATYPES.get(
+                    partition_key_datatype.lower()
+                )
 
             if key_projection:
                 # condition to local secondary index
@@ -430,7 +435,9 @@ class AwsDynamodbConnector(BaseConnector):
             "AttributeDefinitions": [
                 {
                     "AttributeName": partition_key_name,
-                    "AttributeType": AWS_DYNAMODB_DATATYPES.get(partition_key_datatype.lower()),
+                    "AttributeType": consts.AWS_DYNAMODB_DATATYPES.get(
+                        partition_key_datatype.lower()
+                    ),
                 }
             ],
             "KeySchema": [{"AttributeName": partition_key_name, "KeyType": "HASH"}],
@@ -441,7 +448,9 @@ class AwsDynamodbConnector(BaseConnector):
                 payload["AttributeDefinitions"].append(
                     {
                         "AttributeName": sort_key_name,
-                        "AttributeType": AWS_DYNAMODB_DATATYPES.get(sort_key_datatype.lower()),
+                        "AttributeType": consts.AWS_DYNAMODB_DATATYPES.get(
+                            sort_key_datatype.lower()
+                        ),
                     }
                 )
                 payload["KeySchema"].append({"AttributeName": sort_key_name, "KeyType": "RANGE"})
@@ -454,7 +463,7 @@ class AwsDynamodbConnector(BaseConnector):
             # read capacity
             ret_val, read_units = self._validate_integer(
                 action_result,
-                param.get("read_capacity_units", AWS_DYNAMODB_READ_CAPACITY_UNITS),
+                param.get("read_capacity_units", consts.AWS_DYNAMODB_READ_CAPACITY_UNITS),
                 "read capacity units",
             )
             if phantom.is_fail(ret_val):
@@ -462,7 +471,7 @@ class AwsDynamodbConnector(BaseConnector):
 
             ret_val, write_units = self._validate_integer(
                 action_result,
-                param.get("write_capacity_units", AWS_DYNAMODB_WRITE_CAPACITY_UNITS),
+                param.get("write_capacity_units", consts.AWS_DYNAMODB_WRITE_CAPACITY_UNITS),
                 "write capacity units",
             )
             if phantom.is_fail(ret_val):
@@ -571,7 +580,7 @@ class AwsDynamodbConnector(BaseConnector):
             payload["StreamSpecification"] = dict()
 
             if stream_view_type:
-                if stream_view_type not in STREAM_VIEW_TYPES:
+                if stream_view_type not in consts.STREAM_VIEW_TYPES:
                     return action_result.set_status(
                         phantom.APP_ERROR,
                         "Please provide a valid value for Stream View Type parameter",
@@ -620,7 +629,7 @@ class AwsDynamodbConnector(BaseConnector):
                     )
             payload["Tags"] = tags_list
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "create_table", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -645,7 +654,7 @@ class AwsDynamodbConnector(BaseConnector):
         table_name = param["table_name"]
         payload = {"TableName": table_name}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "delete_table", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -657,7 +666,7 @@ class AwsDynamodbConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS, "Deleted table successfully")
 
     def _convert_date_time_to_str(self, resp):
-        self.debug_print(AWS_DATE_TIME_CONVERSION)
+        self.debug_print(consts.AWS_DATE_TIME_CONVERSION)
         resp = json.dumps(resp, default=str)
         resp = json.loads(resp)
 
@@ -689,7 +698,7 @@ class AwsDynamodbConnector(BaseConnector):
         if starting_token:
             payload["PaginationConfig"]["StartingToken"] = starting_token
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._paginator(action_result, "list_tables", payload)
 
         if phantom.is_fail(ret_val):
@@ -733,7 +742,7 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {"TableName": table_name}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "describe_table", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -799,7 +808,7 @@ class AwsDynamodbConnector(BaseConnector):
         if condition_expression:
             payload["ConditionExpression"] = condition_expression
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "put_item", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -829,7 +838,7 @@ class AwsDynamodbConnector(BaseConnector):
             "TableName": param["table_name"],
             "Key": {
                 partition_key_name: {
-                    AWS_DYNAMODB_DATATYPES.get(
+                    consts.AWS_DYNAMODB_DATATYPES.get(
                         param.get("partition_key_datatype").lower()
                     ): param.get("partition_key_value")
                 }
@@ -839,9 +848,9 @@ class AwsDynamodbConnector(BaseConnector):
         self.debug_print("Checking for optional parameters")
         if sort_key_name:
             payload["Key"][sort_key_name] = {
-                AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get(
-                    "sort_key_value"
-                )
+                consts.AWS_DYNAMODB_DATATYPES.get(
+                    param.get("sort_key_datatype").lower()
+                ): param.get("sort_key_value")
             }
 
         if projection_expression:
@@ -857,7 +866,7 @@ class AwsDynamodbConnector(BaseConnector):
 
             payload["ProjectionExpression"] = projection_expression.strip(",")
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "get_item", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -888,7 +897,7 @@ class AwsDynamodbConnector(BaseConnector):
             "TableName": param["table_name"],
             "Key": {
                 partition_key: {
-                    AWS_DYNAMODB_DATATYPES.get(
+                    consts.AWS_DYNAMODB_DATATYPES.get(
                         param.get("partition_key_datatype").lower()
                     ): param.get("partition_key_value")
                 }
@@ -898,9 +907,9 @@ class AwsDynamodbConnector(BaseConnector):
         self.debug_print("Checking for optional parameters")
         if sort_key:
             payload["Key"][sort_key] = {
-                AWS_DYNAMODB_DATATYPES.get(param.get("sort_key_datatype").lower()): param.get(
-                    "sort_key_value"
-                )
+                consts.AWS_DYNAMODB_DATATYPES.get(
+                    param.get("sort_key_datatype").lower()
+                ): param.get("sort_key_value")
             }
         if condition_expression:
             payload["ConditionExpression"] = condition_expression
@@ -929,7 +938,7 @@ class AwsDynamodbConnector(BaseConnector):
                     "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "delete_item", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -962,9 +971,9 @@ class AwsDynamodbConnector(BaseConnector):
             "TableName": table_name,
             "Key": {
                 partition_key: {
-                    AWS_DYNAMODB_DATATYPES.get(param["partition_key_datatype"].lower()): param[
-                        "partition_key_value"
-                    ]
+                    consts.AWS_DYNAMODB_DATATYPES.get(
+                        param["partition_key_datatype"].lower()
+                    ): param["partition_key_value"]
                 }
             },
         }
@@ -986,7 +995,7 @@ class AwsDynamodbConnector(BaseConnector):
                 )
 
             payload["Key"][sort_key] = {
-                AWS_DYNAMODB_DATATYPES.get(sort_key_datatype): sort_key_value
+                consts.AWS_DYNAMODB_DATATYPES.get(sort_key_datatype): sort_key_value
             }
 
         if update_expression:
@@ -1017,7 +1026,7 @@ class AwsDynamodbConnector(BaseConnector):
                     "Invalid format for expression attribute values, please enter data in correct format",
                 )
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "update_item", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1094,7 +1103,7 @@ class AwsDynamodbConnector(BaseConnector):
         # adding data for optional data
         self.debug_print("checking optional parameters")
         if select:
-            if select not in SELECT_VALUES:
+            if select not in consts.SELECT_VALUES:
                 return action_result.set_status(
                     phantom.APP_ERROR, "Please provide a valid value for SELECT parameter"
                 )
@@ -1111,14 +1120,14 @@ class AwsDynamodbConnector(BaseConnector):
         if consistent_read:
             payload["ConsistentRead"] = consistent_read
         if return_consumed_capacity:
-            if return_consumed_capacity not in CONSUMED_CAPACITY_TYPES:
+            if return_consumed_capacity not in consts.CONSUMED_CAPACITY_TYPES:
                 return action_result.set_status(
                     phantom.APP_ERROR,
                     "Please provide a valid value for Return Consumed Capacity parameter",
                 )
             payload["ReturnConsumedCapacity"] = return_consumed_capacity
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._paginator(action_result, "query", payload)
 
         if phantom.is_fail(ret_val):
@@ -1158,7 +1167,7 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {"BackupName": backup_name, "TableName": table_name}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "create_backup", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1184,7 +1193,7 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {"BackupArn": backup_arn}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "delete_backup", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1211,7 +1220,7 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {"BackupArn": backup_arn}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "describe_backup", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1345,7 +1354,7 @@ class AwsDynamodbConnector(BaseConnector):
                     "The upper bound value must be greater than lower bound value",
                 )
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._paginator(action_result, "list_backups", payload)
 
         if phantom.is_fail(ret_val):
@@ -1377,10 +1386,10 @@ class AwsDynamodbConnector(BaseConnector):
         backup_arn = param["backup_arn"]
         billing_mode_override = param.get("billing_mode_override", "")
         read_capacity_override = param.get(
-            "read_capacity_override", AWS_DYNAMODB_READ_CAPACITY_UNITS
+            "read_capacity_override", consts.AWS_DYNAMODB_READ_CAPACITY_UNITS
         )
         write_capacity_override = param.get(
-            "write_capacity_override", AWS_DYNAMODB_WRITE_CAPACITY_UNITS
+            "write_capacity_override", consts.AWS_DYNAMODB_WRITE_CAPACITY_UNITS
         )
         restore_secondary_indexes = param["restore_secondary_indexes"]
         sse = param.get("sse_enable_override", "")
@@ -1411,7 +1420,7 @@ class AwsDynamodbConnector(BaseConnector):
         elif restore_secondary_indexes == "Restore the entire table":
             back_details_payload = {"BackupArn": backup_arn}
             # making boto call to find indexes
-            self.debug_print(AWS_BOTO_CALL)
+            self.debug_print(consts.AWS_BOTO_CALL)
             ret_val, resp = self._make_boto_call(
                 action_result, "describe_backup", kwargs=back_details_payload
             )
@@ -1445,7 +1454,7 @@ class AwsDynamodbConnector(BaseConnector):
                 phantom.APP_ERROR, "Please provide a valid value for SSE Enable Override parameter"
             )
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(
             action_result, "restore_table_from_backup", kwargs=payload
         )
@@ -1479,7 +1488,7 @@ class AwsDynamodbConnector(BaseConnector):
             "ReplicationGroup": [{"RegionName": region} for region in replication_group],
         }
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "create_global_table", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1519,7 +1528,7 @@ class AwsDynamodbConnector(BaseConnector):
         if limit:
             payload["Limit"] = limit
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "list_global_tables", kwargs=payload)
 
         if phantom.is_fail(ret_val):
@@ -1548,7 +1557,7 @@ class AwsDynamodbConnector(BaseConnector):
 
         payload = {"GlobalTableName": global_table_name}
 
-        self.debug_print(AWS_BOTO_CALL)
+        self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._make_boto_call(action_result, "describe_global_table", kwargs=payload)
 
         if phantom.is_fail(ret_val):
