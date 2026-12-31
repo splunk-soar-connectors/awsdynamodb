@@ -1345,14 +1345,15 @@ class AwsDynamodbConnector(BaseConnector):
 
             payload["TimeRangeUpperBound"] = time_range_upper_bound
 
-        if time_range_lower_bound and time_range_upper_bound:
-            if self._check_starttime_greater_than_endtime(
-                time_range_lower_bound, time_range_upper_bound
-            ):
-                return action_result.set_status(
-                    phantom.APP_ERROR,
-                    "The upper bound value must be greater than lower bound value",
-                )
+        if (
+            time_range_lower_bound and time_range_upper_bound
+        ) and self._check_starttime_greater_than_endtime(
+            time_range_lower_bound, time_range_upper_bound
+        ):
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "The upper bound value must be greater than lower bound value",
+            )
 
         self.debug_print(consts.AWS_BOTO_CALL)
         ret_val, resp = self._paginator(action_result, "list_backups", payload)
