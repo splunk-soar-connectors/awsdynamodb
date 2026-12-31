@@ -1,7 +1,7 @@
 # AWS DynamoDB
 
 Publisher: Splunk <br>
-Connector Version: 1.0.6 <br>
+Connector Version: 1.0.7 <br>
 Product Vendor: AWS <br>
 Product Name: AWS DynamoDB <br>
 Minimum Product Version: 7.0.0
