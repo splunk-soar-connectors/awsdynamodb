@@ -7,7 +7,7 @@
     "logo": "logo_awsdynamodb.svg",
     "logo_dark": "logo_awsdynamodb_dark.svg",
     "product_name": "AWS DynamoDB",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "product_version_regex": ".*",
     "publisher": "Splunk",
     "license": "Copyright (c) 2023-2026 Splunk Inc.",
@@ -15,7 +15,7 @@
     "utctime_updated": "2026-09-14T21:30:11.962700Z",
     "package_name": "phantom_awsdynamodb",
     "main_module": "awsdynamodb_connector.py",
-    "min_phantom_version": "5.5.0",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
     "fips_compliant": true,
     "latest_tested_versions": [
@@ -5608,26 +5608,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "boto3",
-                "input_file": "wheels/py3/boto3-1.40.9-py3-none-any.whl"
-            },
-            {
-                "module": "botocore",
-                "input_file": "wheels/py3/botocore-1.40.76-py3-none-any.whl"
-            },
-            {
-                "module": "jmespath",
-                "input_file": "wheels/py3/jmespath-1.1.0-py3-none-any.whl"
-            },
-            {
-                "module": "s3transfer",
-                "input_file": "wheels/py3/s3transfer-0.13.1-py3-none-any.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {

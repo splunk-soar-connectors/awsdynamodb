@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 1.0.6 <br>
 Product Vendor: AWS <br>
 Product Name: AWS DynamoDB <br>
-Minimum Product Version: 5.5.0
+Minimum Product Version: 7.0.0
 
 This app supports CRUD operations in a AWS DynamoDB database
 
