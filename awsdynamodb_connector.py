@@ -1,4 +1,4 @@
-# File: awsdynamodb_connector.py
+# This source file is awsdynamodb_connector.py.
 #
 # Copyright (c) 2023-2026 Splunk Inc.
 #
